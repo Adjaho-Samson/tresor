@@ -1,20 +1,26 @@
 import { useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Code2, Layers, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import Hero from '../components/Hero';
+import SkillsBand from '../components/SkillsBand';
+import AboutSection from '../components/AboutSection';
+import SkillsSection from '../components/SkillsSection';
 import SectionHeading from '../components/SectionHeading';
+import ProjectCard from '../components/ProjectCard';
 import InteractiveTerminal from '../components/InteractiveTerminal';
-import { FacebookIcon, GitHubIcon, TechLogo, WhatsAppIcon } from '../components/TechIcons';
-import { contact, skills } from '../data/portfolio';
+import { projects, contact, contentCreation } from '../data/portfolio';
 import { usePageMeta } from '../hooks/usePageMeta';
+
+const previewIds = ['tchatzklassio', 'tchatzsafe', 'speedtype'];
 
 export default function HomePage() {
   const location = useLocation();
 
   usePageMeta({
-    title: 'Samson Adjaho (TchatzDev) — Développeur Web, Logiciel & Créateur de Contenu au Bénin',
+    title: 'Samson Adjaho (TchatzDev) — Développeur Web & Logiciel au Bénin',
     description:
-      'Portfolio de Samson Adjaho (TchatzDev), étudiant en Systèmes Informatiques et Logiciels, développeur web et logiciel au Bénin.',
+      'Portfolio de Samson Adjaho (TchatzDev), développeur web et logiciel au Bénin : création de sites web, développement d’applications et solutions numériques utiles depuis Porto-Novo.',
     path: '/',
   });
 
@@ -22,211 +28,135 @@ export default function HomePage() {
     if (location.state?.scrollTo) {
       const targetId = location.state.scrollTo;
       setTimeout(() => {
-        const el = document.getElementById(targetId);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
       }, 80);
     }
   }, [location.state]);
 
+  const preview = previewIds.map((id) => projects.find((p) => p.id === id)).filter(Boolean);
+
   return (
     <>
-      {/* HERO */}
-      <section className="hero-section">
-        <div className="container hero-grid">
-          <motion.div
-            className="hero-copy"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55 }}
-          >
-            <p className="hero-greeting">Bonjour, je suis SAMSON ADJAHO</p>
-            <h1 className="hero-title">
-              Développeur web &amp; logiciel, orienté <em>solutions utiles</em>.
-            </h1>
-            <p className="hero-lead">
-              Connu sous le nom <strong>TchatzDev</strong>, je conçois des sites web, des
-              applications et des outils numériques clairs, fiables et pensés pour des usages
-              concrets, depuis Porto-Novo au Bénin.
-            </p>
-          </motion.div>
+      <Hero />
+      <SkillsBand />
+      <AboutSection />
+      <SkillsSection />
 
-          <motion.div
-            className="hero-visual"
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
-            <div className="hero-arc-stage">
-              <div className="hero-social-arc" aria-label="Réseaux sociaux">
-                <a
-                  href={contact.whatsapp}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="arc-social-btn arc-left"
-                  aria-label="WhatsApp"
-                  title="WhatsApp"
-                >
-                  <WhatsAppIcon size={20} />
-                </a>
-                <a
-                  href={contact.facebook}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="arc-social-btn arc-center"
-                  aria-label="Facebook"
-                  title="Facebook"
-                >
-                  <FacebookIcon size={20} />
-                </a>
-                <a
-                  href={contact.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="arc-social-btn arc-right"
-                  aria-label="GitHub"
-                  title="GitHub"
-                >
-                  <GitHubIcon size={20} />
-                </a>
-              </div>
-
-              <div className="hero-photo-frame">
-                <img
-                  src="/samson-adjaho.jpeg"
-                  alt="Portrait de Samson Adjaho, développeur web et logiciel (TchatzDev)"
-                  className="hero-photo"
-                />
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* BANDE DE PRÉSENTATION */}
-      <section className="intro-strip" aria-label="Présentation rapide">
-        <div className="container intro-strip-grid">
-          <div className="intro-strip-item">
-            <span className="intro-strip-icon" aria-hidden="true">
-              <Code2 size={20} />
-            </span>
-            <div>
-              <h2 className="intro-strip-title">Domaines de compétence</h2>
-              <p className="intro-strip-text">
-                Développement web frontend &amp; backend, applications Android natives et outils
-                logiciels.
-              </p>
-            </div>
-          </div>
-
-          <div className="intro-strip-item">
-            <span className="intro-strip-icon" aria-hidden="true">
-              <Layers size={20} />
-            </span>
-            <div>
-              <h2 className="intro-strip-title">Solutions réalisables</h2>
-              <p className="intro-strip-text">
-                Sites vitrines, portfolios professionnels, applications web sur mesure et
-                applications mobiles.
-              </p>
-            </div>
-          </div>
-
-          <div className="intro-strip-item">
-            <span className="intro-strip-icon" aria-hidden="true">
-              <Sparkles size={20} />
-            </span>
-            <div>
-              <h2 className="intro-strip-title">Ce que vous obtenez</h2>
-              <p className="intro-strip-text">
-                Un interlocuteur unique, une architecture propre et une solution adaptée à votre
-                besoin réel.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* À PROPOS */}
-      <section id="apropos" className="section-block">
-        <div className="container about-grid">
-          <div className="about-heading-col">
-            <SectionHeading
-              eyebrow="À propos"
-              title="Allier rigueur technique et utilité concrète."
-            />
-          </div>
-          <div className="about-body-col">
-            <p className="about-paragraph">
-              Étudiant en Systèmes Informatiques et Logiciels au Bénin, je développe des projets
-              web et logiciels avec une attention particulière portée à la simplicité d’usage, à
-              la fiabilité et à la clarté des interfaces.
-            </p>
-            <p className="about-paragraph">
-              Chaque réalisation part d’un problème concret : centraliser des ressources
-              pédagogiques sans friction, écouter sa musique hors ligne sans publicité, ou offrir
-              à une activité une vitrine crédible et rapide.
-            </p>
-            <div className="about-links-row">
-              <Link to="/projets" className="inline-cta-link">
-                <span>Explorer mes réalisations</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-              <Link to="/services" className="inline-cta-link">
-                <span>Découvrir mes services</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* COMPÉTENCES */}
-      <section id="competences" className="section-block section-soft">
+      {/* Aperçu des réalisations */}
+      <section className="section-block">
         <div className="container">
-          <SectionHeading
-            eyebrow="Compétences"
-            title="Des outils éprouvés, maîtrisés en profondeur."
-            text="Un socle technique polyvalent couvrant le développement web, les bases de données, le mobile Android et l’environnement système."
-          />
+          <div className="section-head-row">
+            <SectionHeading
+              eyebrow="Réalisations"
+              title={
+                <>
+                  Des produits concrets, pas des <em>maquettes</em>.
+                </>
+              }
+            />
+            <Link to="/projets" className="inline-cta-link head-row-link">
+              <span>Voir tous les projets</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
 
-          <div className="skills-showcase-grid">
-            {skills.map((skill, index) => (
-              <motion.article
-                key={skill.name}
-                className="skill-card"
-                style={{ '--skill-accent': skill.color }}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.4, delay: index * 0.04 }}
-              >
-                <div className="skill-card-top">
-                  <div className="skill-logo-box">
-                    <TechLogo name={skill.name} size={28} />
-                  </div>
-                  <span className="skill-category-tag">{skill.category}</span>
-                </div>
-                <h3 className="skill-card-name">{skill.name}</h3>
-                <p className="skill-card-desc">{skill.label}</p>
-              </motion.article>
+          <div className="projects-grid">
+            {preview.map((project) => (
+              <ProjectCard key={project.id} project={project} index={projects.indexOf(project)} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* TERMINAL INTERACTIF */}
-      <section id="terminal" className="section-block">
-        <div className="container terminal-section-grid">
-          <div className="terminal-intro-col">
+      {/* Terminal interactif */}
+      <section id="terminal" className="section-block section-soft">
+        <div className="container terminal-grid">
+          <div className="terminal-intro">
             <SectionHeading
               eyebrow="TchatzDev CLI"
-              title="Naviguez aussi en ligne de commande."
-              text="Testez le terminal interactif intégré : tapez une commande comme whoami, projects, services ou help pour explorer le portfolio autrement."
+              title={
+                <>
+                  Naviguez aussi en <em>ligne de commande</em>.
+                </>
+              }
+              text="Explorez le portfolio autrement : tapez une commande comme whoami, projects, services ou help. Une simulation interactive, sans accès au serveur."
             />
           </div>
-          <div className="terminal-widget-col">
+          <div className="terminal-widget">
             <InteractiveTerminal />
           </div>
+        </div>
+      </section>
+
+      {/* Création de contenu — aperçu */}
+      <section className="section-block content-teaser-section">
+        <div className="container">
+          <div className="content-teaser">
+            <div className="content-teaser-visual">
+              <span className="teaser-circle" aria-hidden="true" />
+              <img
+                src={contentCreation.photo || '/samson-adjaho.jpeg'}
+                alt="Samson Adjaho, créateur de contenu sur Facebook"
+                width={190}
+                height={230}
+                loading="lazy"
+              />
+              <span className="teaser-followers">{contentCreation.followers} followers</span>
+            </div>
+            <div className="content-teaser-copy">
+              <SectionHeading
+                eyebrow="Création de contenu"
+                title={
+                  <>
+                    Le quotidien numérique, raconté avec <em>humour</em>.
+                  </>
+                }
+                text="Au-delà du code, je partage mes expériences et mes réflexions sur mon profil personnel Facebook, avec une touche de spontanéité."
+              />
+              <div className="content-teaser-actions">
+                <Link to="/creation-de-contenu" className="btn btn-primary">
+                  Découvrir cet univers
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+                <a
+                  href={contact.facebook}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-cta-link"
+                >
+                  <span>Me suivre sur Facebook</span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Appel à l'action */}
+      <section className="cta-band-section">
+        <div className="container">
+          <motion.div
+            className="cta-band"
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.5 }}
+          >
+            <div className="cta-band-copy">
+              <h2 className="cta-band-title">
+                Votre projet pourrait être le prochain. <em>Parlons-en.</em>
+              </h2>
+              <p className="cta-band-text">
+                Site web, application ou solution sur mesure : discutons de votre besoin réel et de
+                la meilleure façon de le concrétiser.
+              </p>
+            </div>
+            <Link to="/contact" className="btn btn-light cta-band-btn">
+              Démarrer un projet
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
+          </motion.div>
         </div>
       </section>
     </>

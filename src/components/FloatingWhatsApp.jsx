@@ -13,7 +13,7 @@ export default function FloatingWhatsApp() {
       <span className="wa-pulse-ring wa-ring-1" aria-hidden="true" />
       <span className="wa-pulse-ring wa-ring-2" aria-hidden="true" />
       <span className="wa-icon-wrap" aria-hidden="true">
-        <WhatsAppIcon size={24} />
+        <WhatsAppIcon size={26} />
       </span>
       <span className="wa-tooltip" role="tooltip">
         Discuter sur WhatsApp
