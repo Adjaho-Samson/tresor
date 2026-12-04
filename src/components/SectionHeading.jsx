@@ -9,12 +9,7 @@ export default function SectionHeading({ eyebrow, title, text, align = 'left', l
       viewport={{ once: true, amount: 0.25 }}
       transition={{ duration: 0.55 }}
     >
-      {eyebrow && (
-        <span className="section-eyebrow">
-          <span className="eyebrow-dot" aria-hidden="true" />
-          {eyebrow}
-        </span>
-      )}
+      {eyebrow && <span className="section-eyebrow">{eyebrow}</span>}
       <h2 className="section-title">{title}</h2>
       {text && <p className="section-text">{text}</p>}
     </motion.div>
