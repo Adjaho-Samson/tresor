@@ -1,126 +1,862 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
-import { ArrowDown, ArrowRight, ArrowUpRight, Menu, X, Code2, Smartphone, PanelsTopLeft, Laptop, Compass, Sparkles, Linkedin, Github, Facebook, Mail, Send, CheckCircle2, AlertCircle, ExternalLink, MessageCircle, MoveUpRight } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Code2,
+  Compass,
+  Facebook,
+  Github,
+  GraduationCap,
+  Laptop,
+  Mail,
+  MapPin,
+  Menu,
+  MessageCircle,
+  PanelsTopLeft,
+  Send,
+  Smartphone,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import SectionHeading from './components/SectionHeading';
+import SkillBar from './components/SkillBar';
 import ProjectGallery from './components/ProjectGallery';
-import { contact, posts, projects, skills } from './data/portfolio';
+import { contact, projects, services, skills } from './data/portfolio';
 
-const navItems = [['À propos', '#apropos'], ['Compétences', '#competences'], ['Réalisations', '#realisations'], ['Contenu', '#contenu'], ['Services', '#services']];
-const services = [
-  { icon: PanelsTopLeft, number: '01', title: 'Sites web & vitrines', text: 'Des présences en ligne soignées, pensées pour présenter une activité et rendre l’information claire.' },
-  { icon: Laptop, number: '02', title: 'Portfolios professionnels', text: 'Une identité numérique sur mesure pour raconter un parcours, mettre en valeur un travail et faciliter les prises de contact.' },
-  { icon: Code2, number: '03', title: 'Solutions web personnalisées', text: 'Des interfaces et fonctionnalités conçues autour d’un besoin concret, avec une attention portée à l’usage.' },
-  { icon: Smartphone, number: '04', title: 'Applications & logiciels', text: 'Exploration et développement d’outils numériques adaptés au contexte et aux objectifs du projet.' },
-  { icon: Compass, number: '05', title: 'Accompagnement numérique', text: 'Un échange pour clarifier une idée, structurer les étapes et avancer vers une solution réalisable.' },
+const navLinks = [
+  { id: 'accueil', label: 'Accueil', href: '#accueil' },
+  { id: 'apropos', label: 'À propos', href: '#apropos' },
+  { id: 'competences', label: 'Compétences', href: '#competences' },
+  { id: 'realisations', label: 'Réalisations', href: '#realisations' },
+  { id: 'contenu', label: 'Création de contenu', href: '#contenu' },
+  { id: 'services', label: 'Services', href: '#services' },
 ];
+
+const serviceIcons = [PanelsTopLeft, Laptop, Code2, Smartphone, Compass];
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('accueil');
+  const [formValues, setFormValues] = useState({
+    name: '',
+    email: '',
+    subject: '',
+    message: '',
+  });
+  const [formErrors, setFormErrors] = useState({});
   const [formState, setFormState] = useState({ status: 'idle', message: '' });
-  const [formValues, setFormValues] = useState({ name: '', email: '', subject: '', message: '' });
-  const handleForm = async (event) => {
-    event.preventDefault();
-    if (!contact.formEndpoint) {
-      setFormState({ status: 'not-configured', message: 'Le formulaire n’est pas encore relié à un service de traitement. Aucune donnée n’a été envoyée ni enregistrée.' });
-      return;
-    }
-    setFormState({ status: 'sending', message: 'Envoi en cours…' });
-    try {
-      const response = await fetch(contact.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(formValues) });
-      if (!response.ok) throw new Error('Réponse du serveur invalide');
-      setFormState({ status: 'success', message: 'Votre message a bien été envoyé. Merci pour votre prise de contact.' });
-      setFormValues({ name: '', email: '', subject: '', message: '' });
-    } catch {
-      setFormState({ status: 'error', message: 'L’envoi a échoué. Vérifiez votre connexion ou réessayez plus tard.' });
+
+  useEffect(() => {
+    const sectionIds = ['accueil', 'apropos', 'competences', 'realisations', 'contenu', 'services', 'contact'];
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+
+    if (!elements.length || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target?.id) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.3, 0.6] }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  const handleServiceSelect = (serviceTitle) => {
+    setFormValues((prev) => ({
+      ...prev,
+      subject: `Demande d'information : ${serviceTitle}`,
+    }));
+    const contactEl = document.getElementById('contact');
+    if (contactEl) {
+      contactEl.scrollIntoView({ behavior: 'smooth' });
     }
   };
-  const updateField = (event) => setFormValues((current) => ({ ...current, [event.target.name]: event.target.value }));
-  const socialLinks = [
-    { key: 'email', label: 'E-mail', icon: Mail, href: contact.email ? `mailto:${contact.email}` : '' },
-    { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, href: contact.whatsapp ? `https://wa.me/${contact.whatsapp.replace(/\D/g, '')}` : '' },
-    { key: 'github', label: 'GitHub', icon: Github, href: contact.github },
-    { key: 'linkedin', label: 'LinkedIn', icon: Linkedin, href: contact.linkedin },
-    { key: 'facebook', label: 'Facebook', icon: Facebook, href: contact.facebook },
+
+  const updateField = (event) => {
+    const { name, value } = event.target;
+    setFormValues((prev) => ({ ...prev, [name]: value }));
+    if (formErrors[name]) {
+      setFormErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const validateForm = () => {
+    const errors = {};
+    if (!formValues.name.trim() || formValues.name.trim().length < 2) {
+      errors.name = 'Veuillez indiquer votre nom (au moins 2 caractères).';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formValues.email.trim())) {
+      errors.email = 'Veuillez saisir une adresse e-mail valide.';
+    }
+    if (!formValues.subject.trim()) {
+      errors.subject = 'Veuillez préciser l’objet de votre message.';
+    }
+    if (!formValues.message.trim() || formValues.message.trim().length < 10) {
+      errors.message = 'Veuillez rédiger un message d’au moins 10 caractères.';
+    }
+    return errors;
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      setFormState({
+        status: 'error',
+        message: 'Certains champs nécessitent votre attention avant l’envoi.',
+      });
+      return;
+    }
+
+    if (!contact.formEndpoint) {
+      setFormState({
+        status: 'not-configured',
+        message:
+          'Aucun serveur d’envoi automatique n’est encore configuré sur ce formulaire. Aucune donnée n’a été transmise. Utilisez le bouton ci-dessous pour m’envoyer directement votre message par e-mail ou sur WhatsApp.',
+      });
+      return;
+    }
+
+    setFormState({ status: 'sending', message: 'Envoi en cours…' });
+    try {
+      const response = await fetch(contact.formEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(formValues),
+      });
+      if (!response.ok) throw new Error('Erreur serveur');
+      setFormState({
+        status: 'success',
+        message: 'Votre message a bien été envoyé. Merci pour votre prise de contact !',
+      });
+      setFormValues({ name: '', email: '', subject: '', message: '' });
+    } catch {
+      setFormState({
+        status: 'error',
+        message: 'Impossible d’envoyer le message pour le moment. Vous pouvez me contacter directement par e-mail ou WhatsApp.',
+      });
+    }
+  };
+
+  const mailtoHref = `mailto:${contact.email}?subject=${encodeURIComponent(
+    formValues.subject || 'Prise de contact depuis le portfolio TchatzDev'
+  )}&body=${encodeURIComponent(
+    `Bonjour Samson,\n\nNom : ${formValues.name || '-'}\nE-mail : ${formValues.email || '-'}\n\n${formValues.message || ''}`
+  )}`;
+
+  const socialItems = [
+    { label: 'GitHub', href: contact.github, icon: Github, external: true },
+    { label: 'WhatsApp', href: contact.whatsappUrl, icon: MessageCircle, external: true },
+    { label: 'Facebook', href: contact.facebook, icon: Facebook, external: true },
+    { label: 'E-mail', href: `mailto:${contact.email}`, icon: Mail, external: false },
   ];
-  return <MotionConfig reducedMotion="user" transition={{ duration: .55, ease: [.22, 1, .36, 1] }}>
-    <div className="site-shell">
-      <header className="site-header">
-        <a className="brand" href="#accueil" aria-label="TchatzDev, accueil"><span className="brand-mark">T<span>.</span></span><span className="brand-word">TCHATZ<span>DEV</span></span></a>
-        <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Navigation principale">
-          {navItems.map(([label, href], i) => <a key={href} href={href} onClick={() => setMenuOpen(false)}><span className="nav-number">0{i + 1}</span>{label}</a>)}
-          <a className="nav-contact" href="#contact" onClick={() => setMenuOpen(false)}>Parlons d’un projet <ArrowUpRight size={14}/></a>
-        </nav>
-        <button className="menu-toggle" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
-      </header>
 
-      <main>
-        <section className="hero" id="accueil">
-          <div className="hero-grain" aria-hidden="true"/><div className="hero-glow" aria-hidden="true"/>
-          <div className="hero-copy">
-            <motion.div className="hero-kicker" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .1 }}><span className="live-dot"/> DÉVELOPPEUR & CRÉATEUR NUMÉRIQUE <span className="kicker-line"/></motion.div>
-            <motion.p className="hero-name" initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .18 }}>SAMSON ADJAHO</motion.p>
-            <motion.h1 initial={{ opacity: 0, y: 25 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .27 }}>Je donne vie aux idées <em>grâce à la technologie.</em></motion.h1>
-            <motion.p className="hero-intro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .42 }}>Étudiant en systèmes informatiques et logiciels, développeur et créateur de solutions numériques au Bénin. J’imagine et construis des expériences utiles, pensées pour répondre à des besoins réels.</motion.p>
-            <motion.div className="hero-actions" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .52 }}><a className="button button-light" href="#realisations">Explorer mes réalisations <ArrowRight size={16}/></a><a className="button button-quiet" href="#apropos">Mon univers <ArrowDown size={15}/></a></motion.div>
-            <motion.div className="hero-footnote" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .7 }}><span className="tiny-rule"/> Basé au Bénin <span className="footnote-sep">/</span> Disponible pour échanger</motion.div>
+  return (
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
+      <div className="app-shell">
+        <a className="skip-link" href="#main-content">
+          Aller au contenu principal
+        </a>
+
+        {/* FLOATING PILL NAVIGATION */}
+        <header className="nav-wrapper">
+          <div className="floating-nav">
+            <a href="#accueil" className="brand-logo" aria-label="TchatzDev — Accueil">
+              <span className="brand-badge" aria-hidden="true">T.</span>
+              <span className="brand-text">
+                Tchatz<strong>Dev</strong>
+              </span>
+            </a>
+
+            <nav className="desktop-nav" aria-label="Navigation principale">
+              {navLinks.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  className={`nav-link ${activeSection === item.id ? 'is-active' : ''}`}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+
+            <div className="nav-actions">
+              <a
+                href="#contact"
+                className={`nav-cta ${activeSection === 'contact' ? 'is-active' : ''}`}
+              >
+                Contact
+                <ArrowUpRight size={15} />
+              </a>
+              <button
+                type="button"
+                className="mobile-menu-btn"
+                aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                {menuOpen ? <X size={20} /> : <Menu size={20} />}
+              </button>
+            </div>
           </div>
-          <motion.div className="hero-portrait-wrap" initial={{ opacity: 0, scale: .96, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: .9, delay: .2 }}>
-            <div className="portrait-frame"><img src="/samson-adjaho.jpeg" alt="Portrait de Samson Adjaho, développeur connu sous le nom TchatzDev" fetchPriority="high"/><span className="portrait-shade"/></div>
-            <div className="portrait-label"><span className="portrait-label-top">SALUT, MOI C’EST</span><strong>TchatzDev</strong><span className="label-spark">✳</span></div>
-            <div className="portrait-caption"><span>DES IDÉES.</span><span>DU CODE.</span><span>DE L’IMPACT.</span></div>
-            <div className="portrait-index">01 <span>/</span> 07</div>
-          </motion.div>
-          <a className="scroll-cue" href="#apropos" aria-label="Défiler vers la section À propos"><span>FAIRE DÉFILER</span><span className="scroll-line"/></a>
-          <span className="hero-side-note">CURIOSITÉ · CRÉATION · TECHNOLOGIE</span>
-        </section>
 
-        <section className="section about-section" id="apropos">
-          <div className="section-aside"><span className="aside-label">01 — QUI JE SUIS</span><span className="aside-vertical">TCHATZDEV / PORTFOLIO PERSONNEL</span></div>
-          <div className="about-content"><SectionHeading index="01" eyebrow="À propos" title={<>Construire avec <em>intention.</em></>} text="La technologie n’a de sens que lorsqu’elle répond à quelque chose de concret."/>
-            <div className="about-columns"><div className="about-main-copy"><p className="lead-copy">Je suis <strong>Samson Adjaho</strong>, étudiant en Licence 2 de Systèmes Informatiques et Logiciels, développeur et créateur de solutions numériques.</p><p>Mon parcours se construit au croisement de l’apprentissage et de la pratique. Je m’intéresse à la conception de sites web, d’applications et d’outils qui rendent les usages plus simples et les idées plus accessibles.</p></div><div className="about-side-copy"><span className="quote-mark">“</span><p>Comprendre le besoin. Imaginer une réponse. La façonner, ligne après ligne.</p><div className="signature-line"><span/> MA FAÇON D’ABORDER LE NUMÉRIQUE</div></div></div>
-            <div className="about-bottom"><div><span className="small-overline">EN CE MOMENT</span><p>Étudiant · Licence 2<br/>Systèmes Informatiques & Logiciels</p></div><div><span className="small-overline">MES CENTRES D’INTÉRÊT</span><p>Développement · Innovation<br/>Vulgarisation informatique</p></div><a href="#competences" className="round-link" aria-label="Découvrir les compétences"><ArrowDown size={18}/></a></div>
+          <AnimatePresence>
+            {menuOpen && (
+              <motion.nav
+                className="mobile-drawer"
+                aria-label="Navigation mobile"
+                initial={{ opacity: 0, y: -12, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, scale: 0.98 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className="mobile-drawer-links">
+                  {navLinks.map((item) => (
+                    <a
+                      key={item.id}
+                      href={item.href}
+                      className={activeSection === item.id ? 'is-active' : ''}
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      {item.label}
+                      <ArrowRight size={15} />
+                    </a>
+                  ))}
+                  <a
+                    href="#contact"
+                    className="mobile-drawer-cta"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Me contacter
+                    <ArrowUpRight size={16} />
+                  </a>
+                </div>
+              </motion.nav>
+            )}
+          </AnimatePresence>
+        </header>
+
+        <main id="main-content">
+          {/* HERO SECTION */}
+          <section className="hero-section" id="accueil">
+            <div className="container hero-container">
+              <motion.div
+                className="hero-intro-badge"
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.08 }}
+              >
+                <span className="pulse-dot" aria-hidden="true" />
+                <span>
+                  Bonjour, je suis <strong>SAMSON ADJAHO</strong> · <em>TchatzDev</em>
+                </span>
+              </motion.div>
+
+              <motion.h1
+                className="hero-title"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.16 }}
+              >
+                Je conçois des solutions numériques{' '}
+                <em>utiles</em> et pensées pour durer.
+              </motion.h1>
+
+              <motion.p
+                className="hero-description"
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.24 }}
+              >
+                Étudiant en Systèmes Informatiques et Logiciels, développeur et créateur de contenu
+                numérique. Je conçois des solutions numériques utiles, pensées pour répondre à des
+                besoins réels.
+              </motion.p>
+
+              <motion.div
+                className="hero-cta-row"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.32 }}
+              >
+                <a href="#realisations" className="btn btn-primary">
+                  Découvrir mes réalisations
+                  <ArrowRight size={17} />
+                </a>
+                <a href="#contact" className="btn btn-secondary">
+                  Parlons de votre projet
+                  <ArrowUpRight size={17} />
+                </a>
+              </motion.div>
+
+              {/* CENTRAL PORTRAIT STAGE */}
+              <motion.div
+                className="hero-stage"
+                initial={{ opacity: 0, scale: 0.95, y: 24 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ delay: 0.38, duration: 0.7 }}
+              >
+                <div className="hero-circle-bg" aria-hidden="true" />
+                <div className="hero-ring-accent" aria-hidden="true" />
+
+                <div className="hero-portrait-card">
+                  <img
+                    src="/samson-adjaho.jpeg"
+                    alt="Portrait de Samson Adjaho, développeur web et logiciel connu sous le nom TchatzDev"
+                    fetchPriority="high"
+                  />
+                </div>
+
+                <span className="hero-float-pill pill-top-left">
+                  <Code2 size={15} /> Développement Web
+                </span>
+                <span className="hero-float-pill pill-top-right">
+                  <Smartphone size={15} /> Applications &amp; Logiciels
+                </span>
+                <span className="hero-float-pill pill-bottom-left">
+                  <Sparkles size={15} /> Création de Contenu
+                </span>
+                <span className="hero-float-pill pill-bottom-right">
+                  <MapPin size={15} /> Basé au Bénin
+                </span>
+              </motion.div>
+
+              {/* SOCIAL BAR */}
+              <motion.div
+                className="hero-socials"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.52 }}
+              >
+                <span className="hero-socials-label">Retrouvez-moi sur</span>
+                <div className="hero-social-pills">
+                  {socialItems.map(({ label, href, icon: Icon, external }) => (
+                    <a
+                      key={label}
+                      href={href}
+                      target={external ? '_blank' : undefined}
+                      rel={external ? 'noreferrer' : undefined}
+                      className="social-pill"
+                      aria-label={label}
+                    >
+                      <Icon size={16} />
+                      <span>{label}</span>
+                    </a>
+                  ))}
+                </div>
+              </motion.div>
+            </div>
+          </section>
+
+          {/* ABOUT SECTION (DARK EDITORIAL BLOCK + 2-COL PHOTO COMPOSITION) */}
+          <section className="section about-section" id="apropos">
+            <div className="container">
+              <div className="about-panel">
+                <div className="about-panel-copy">
+                  <SectionHeading
+                    eyebrow="À propos"
+                    title={
+                      <>
+                        Construire des outils <em>utiles</em>, rendre la tech accessible.
+                      </>
+                    }
+                    light
+                  />
+
+                  <div className="about-text-stack">
+                    <p className="about-lead">
+                      Je suis <strong>Samson Adjaho</strong>, étudiant en Licence 2 de Systèmes
+                      Informatiques et Logiciels au Bénin, également connu sous le nom{' '}
+                      <strong>TchatzDev</strong>.
+                    </p>
+                    <p>
+                      Je m’intéresse au développement web, aux applications, aux logiciels, à
+                      l’innovation et à la création de solutions numériques concrètes. Chaque projet
+                      est pour moi une manière de résoudre un problème réel avec simplicité et
+                      rigueur.
+                    </p>
+                    <p>
+                      En parallèle, je développe du contenu éducatif autour de la programmation, de
+                      l’intelligence artificielle, de la cybersécurité et des nouvelles technologies.
+                      Mon objectif : concevoir des outils utiles et rendre la technologie plus
+                      accessible.
+                    </p>
+                  </div>
+
+                  <div className="about-actions">
+                    <a href="#realisations" className="btn btn-light">
+                      Explorer mon travail
+                      <ArrowRight size={16} />
+                    </a>
+                    <a href="#services" className="btn btn-ghost-light">
+                      Voir mes services
+                    </a>
+                  </div>
+                </div>
+
+                <div className="about-panel-visual">
+                  <div className="about-photo-frame">
+                    <img
+                      src="/samson-adjaho.jpeg"
+                      alt="Samson Adjaho — Étudiant en Systèmes Informatiques et Logiciels"
+                      loading="lazy"
+                    />
+                  </div>
+
+                  <motion.div
+                    className="about-floating-card card-edu"
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.15 }}
+                  >
+                    <span className="floating-card-icon">
+                      <GraduationCap size={18} />
+                    </span>
+                    <div>
+                      <strong>Licence 2 · SIL</strong>
+                      <span>Systèmes Informatiques &amp; Logiciels</span>
+                    </div>
+                  </motion.div>
+
+                  <motion.div
+                    className="about-floating-card card-focus"
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.25 }}
+                  >
+                    <span className="floating-card-icon">
+                      <Sparkles size={18} />
+                    </span>
+                    <div>
+                      <strong>Web · Mobile · Pédagogie</strong>
+                      <span>Solutions utiles &amp; vulgarisation tech</span>
+                    </div>
+                  </motion.div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* SKILLS SECTION */}
+          <section className="section skills-section" id="competences">
+            <div className="container">
+              <div className="skills-header-grid">
+                <SectionHeading
+                  eyebrow="Compétences"
+                  title={
+                    <>
+                      Des bases solides pour <em>donner vie</em> aux idées.
+                    </>
+                  }
+                  text="Les langages et technologies que j’utilise au quotidien pour concevoir des interfaces web, des applications mobiles et des outils logiciels."
+                />
+                <div className="skills-summary-card">
+                  <span className="summary-kicker">APPROCHE TECHNIQUE</span>
+                  <p>
+                    Du front-end moderne aux applications Android natives, je privilégie un code
+                    lisible, responsive et centré sur l’usage réel.
+                  </p>
+                </div>
+              </div>
+
+              <div className="skills-grid">
+                {skills.map((skill, index) => (
+                  <SkillBar key={skill.name} skill={skill} index={index} />
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* PROJECTS CATALOG SECTION */}
+          <section className="section projects-section" id="realisations">
+            <div className="container">
+              <SectionHeading
+                eyebrow="Réalisations"
+                title={
+                  <>
+                    Des projets concrets, <em>pensés pour l’usage.</em>
+                  </>
+                }
+                text="Filtrez par catégorie, recherchez par technologie et ouvrez la fiche détaillée de chaque projet pour découvrir le besoin, la solution et l’état actuel."
+              />
+
+              <ProjectGallery projects={projects} />
+            </div>
+          </section>
+
+          {/* CONTENT CREATION SECTION */}
+          <section className="section content-section" id="contenu">
+            <div className="container">
+              <motion.div
+                className="content-simple-card"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+              >
+                <SectionHeading
+                  eyebrow="Création de contenu"
+                  title={
+                    <>
+                      Au-delà du code, <em>une touche d’humour.</em>
+                    </>
+                  }
+                />
+
+                <p className="content-simple-lead">
+                  Au-delà du code, je partage aussi mes expériences, mes réflexions et quelques
+                  situations du quotidien numérique. J&apos;aime raconter ce que je vis et ce que je
+                  découvre avec une touche d&apos;humour, parce que la technologie n&apos;a pas
+                  toujours besoin d&apos;être racontée sérieusement.
+                </p>
+
+                <p className="content-simple-invite">
+                  Envie de découvrir cet autre côté de mon univers ? Retrouve-moi sur Facebook.
+                </p>
+
+                <div className="content-simple-footer">
+                  <a
+                    href={contact.facebook}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-primary"
+                  >
+                    <Facebook size={17} />
+                    Me suivre sur Facebook
+                    <ArrowUpRight size={16} />
+                  </a>
+                  <span className="content-fb-note">
+                    Profil Facebook personnel de {contact.facebookName}
+                  </span>
+                </div>
+              </motion.div>
+            </div>
+          </section>
+
+          {/* SERVICES SECTION */}
+          <section className="section services-section" id="services">
+            <div className="container">
+              <SectionHeading
+                eyebrow="Services"
+                title={
+                  <>
+                    Comment je peux vous <em>accompagner.</em>
+                  </>
+                }
+                text="Des prestations claires et adaptées pour concrétiser votre présence en ligne, votre portfolio ou votre outil numérique."
+              />
+
+              <div className="services-grid">
+                {services.map((service, index) => {
+                  const Icon = serviceIcons[index % serviceIcons.length];
+                  return (
+                    <motion.article
+                      key={service.number}
+                      className="service-card"
+                      initial={{ opacity: 0, y: 22 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ delay: index * 0.06 }}
+                    >
+                      <div className="service-card-head">
+                        <span className="service-icon-box">
+                          <Icon size={21} />
+                        </span>
+                        <span className="service-num">{service.number}</span>
+                      </div>
+
+                      <h3>{service.title}</h3>
+                      <p>{service.description}</p>
+
+                      <div className="service-tags">
+                        {service.deliverables.map((item) => (
+                          <span key={item}>{item}</span>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="service-cta-btn"
+                        onClick={() => handleServiceSelect(service.title)}
+                      >
+                        Discuter de ce service
+                        <ArrowUpRight size={16} />
+                      </button>
+                    </motion.article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* BORDEAUX CTA BANNER (INSPIRED BY ROGER NEALIX) */}
+          <section className="section cta-banner-section" aria-label="Appel à l'action">
+            <div className="container">
+              <motion.div
+                className="cta-banner"
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+              >
+                <div className="cta-banner-copy">
+                  <span className="cta-banner-eyebrow">PRÊT À DÉMARRER ?</span>
+                  <h2>
+                    Votre projet pourrait être le prochain. <em>Parlons-en.</em>
+                  </h2>
+                  <p>
+                    Site vitrine, portfolio professionnel, outil web ou application : échangeons sur
+                    votre besoin et construisons une solution claire et utile.
+                  </p>
+                  <div className="cta-banner-actions">
+                    <a href="#contact" className="btn btn-light">
+                      Me contacter
+                      <ArrowRight size={16} />
+                    </a>
+                    <a href="#services" className="btn btn-ghost-light">
+                      Découvrir mes services
+                    </a>
+                  </div>
+                </div>
+
+                <div className="cta-banner-visual">
+                  <div className="cta-portrait-wrap">
+                    <img
+                      src="/samson-adjaho.jpeg"
+                      alt="Samson Adjaho — TchatzDev"
+                      loading="lazy"
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </section>
+
+          {/* CONTACT SECTION */}
+          <section className="section contact-section" id="contact">
+            <div className="container">
+              <div className="contact-grid">
+                <div className="contact-info">
+                  <SectionHeading
+                    eyebrow="Contact"
+                    title={
+                      <>
+                        Échangeons autour de <em>votre idée.</em>
+                      </>
+                    }
+                    text="Vous avez un projet, une question ou une opportunité ? Contactez-moi directement via le canal qui vous convient le mieux."
+                  />
+
+                  <div className="contact-cards-list">
+                    <a href={`mailto:${contact.email}`} className="contact-channel-card">
+                      <span className="channel-icon">
+                        <Mail size={20} />
+                      </span>
+                      <div>
+                        <small>E-mail</small>
+                        <strong>{contact.email}</strong>
+                      </div>
+                      <ArrowUpRight size={17} className="channel-arrow" />
+                    </a>
+
+                    <a
+                      href={contact.whatsappUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="contact-channel-card is-whatsapp"
+                    >
+                      <span className="channel-icon">
+                        <MessageCircle size={20} />
+                      </span>
+                      <div>
+                        <small>WhatsApp (conversation directe)</small>
+                        <strong>{contact.whatsappDisplay}</strong>
+                      </div>
+                      <ArrowUpRight size={17} className="channel-arrow" />
+                    </a>
+
+                    <a
+                      href={contact.github}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="contact-channel-card"
+                    >
+                      <span className="channel-icon">
+                        <Github size={20} />
+                      </span>
+                      <div>
+                        <small>GitHub</small>
+                        <strong>github.com/Adjaho-Samson</strong>
+                      </div>
+                      <ArrowUpRight size={17} className="channel-arrow" />
+                    </a>
+
+                    <a
+                      href={contact.facebook}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="contact-channel-card"
+                    >
+                      <span className="channel-icon">
+                        <Facebook size={20} />
+                      </span>
+                      <div>
+                        <small>Facebook (création de contenu)</small>
+                        <strong>{contact.facebookName}</strong>
+                      </div>
+                      <ArrowUpRight size={17} className="channel-arrow" />
+                    </a>
+                  </div>
+                </div>
+
+                <form className="contact-form-card" onSubmit={handleSubmit} noValidate>
+                  <div className="form-card-header">
+                    <h3>Envoyer un message</h3>
+                    <span>* Champs obligatoires</span>
+                  </div>
+
+                  <div className="form-row-2">
+                    <div className="form-field">
+                      <label htmlFor="contact-name">Nom complet *</label>
+                      <input
+                        id="contact-name"
+                        name="name"
+                        type="text"
+                        value={formValues.name}
+                        onChange={updateField}
+                        placeholder="Votre nom"
+                        autoComplete="name"
+                        aria-invalid={Boolean(formErrors.name)}
+                      />
+                      {formErrors.name && <span className="field-error">{formErrors.name}</span>}
+                    </div>
+
+                    <div className="form-field">
+                      <label htmlFor="contact-email">Adresse e-mail *</label>
+                      <input
+                        id="contact-email"
+                        name="email"
+                        type="email"
+                        value={formValues.email}
+                        onChange={updateField}
+                        placeholder="nom@exemple.com"
+                        autoComplete="email"
+                        aria-invalid={Boolean(formErrors.email)}
+                      />
+                      {formErrors.email && <span className="field-error">{formErrors.email}</span>}
+                    </div>
+                  </div>
+
+                  <div className="form-field">
+                    <label htmlFor="contact-subject">Objet *</label>
+                    <input
+                      id="contact-subject"
+                      name="subject"
+                      type="text"
+                      value={formValues.subject}
+                      onChange={updateField}
+                      placeholder="Ex. Création de site vitrine, projet web…"
+                      aria-invalid={Boolean(formErrors.subject)}
+                    />
+                    {formErrors.subject && <span className="field-error">{formErrors.subject}</span>}
+                  </div>
+
+                  <div className="form-field">
+                    <label htmlFor="contact-message">Message *</label>
+                    <textarea
+                      id="contact-message"
+                      name="message"
+                      rows={5}
+                      value={formValues.message}
+                      onChange={updateField}
+                      placeholder="Décrivez brièvement votre besoin, votre projet ou votre question…"
+                      aria-invalid={Boolean(formErrors.message)}
+                    />
+                    {formErrors.message && <span className="field-error">{formErrors.message}</span>}
+                  </div>
+
+                  {formState.message && (
+                    <div className={`form-alert alert-${formState.status}`} role="status">
+                      {formState.status === 'success' ? (
+                        <CheckCircle2 size={18} />
+                      ) : (
+                        <AlertCircle size={18} />
+                      )}
+                      <div>
+                        <p>{formState.message}</p>
+                        {formState.status === 'not-configured' && (
+                          <div className="alert-quick-actions">
+                            <a href={mailtoHref} className="btn btn-primary btn-sm">
+                              <Mail size={14} /> Envoyer par e-mail
+                            </a>
+                            <a
+                              href={`${contact.whatsappUrl}?text=${encodeURIComponent(
+                                `Bonjour Samson, je vous contacte au sujet de : ${formValues.subject || 'un projet'}. ${formValues.message}`
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="btn btn-outline btn-sm"
+                            >
+                              <MessageCircle size={14} /> Ouvrir WhatsApp
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="form-submit-row">
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={formState.status === 'sending'}
+                    >
+                      {formState.status === 'sending' ? 'Envoi en cours…' : 'Envoyer le message'}
+                      <Send size={16} />
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        {/* FOOTER */}
+        <footer className="site-footer">
+          <div className="container footer-inner">
+            <a href="#accueil" className="brand-logo">
+              <span className="brand-badge" aria-hidden="true">T.</span>
+              <span className="brand-text">
+                Tchatz<strong>Dev</strong>
+              </span>
+            </a>
+
+            <p className="footer-copy">
+              © {new Date().getFullYear()} Samson Adjaho — TchatzDev · Développeur Web &amp; Logiciel au Bénin.
+            </p>
+
+            <a href="#accueil" className="footer-top-link">
+              Retour en haut
+              <ArrowUpRight size={15} />
+            </a>
           </div>
-        </section>
-
-        <section className="section skills-section" id="competences">
-          <div className="skills-top"><SectionHeading index="02" eyebrow="Outils & langages" title={<>Les outils pour <em>concrétiser.</em></>} text="Un socle technique en développement web et logiciel, que je continue de faire évoluer."/><div className="skills-note"><span className="note-icon"><Sparkles size={16}/></span><p>Chaque projet est l’occasion d’apprendre, d’expérimenter et de choisir la bonne approche.</p></div></div>
-          <div className="skills-board">{skills.map((skill, index) => <motion.div className="skill-row" key={skill.name} initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: .35 }} transition={{ delay: index * .08 }}><span className="skill-index">0{index + 1}</span><div className="skill-name-wrap"><h3>{skill.name}</h3><span>{skill.label}</span></div><div className="skill-meter" aria-label={skill.level == null ? `${skill.name}, niveau à renseigner` : `${skill.name}, ${skill.level} pour cent`}><span className={`meter-track ${skill.level == null ? 'meter-unrated' : ''}`}><motion.span className="meter-fill" initial={{ scaleX: 0 }} whileInView={{ scaleX: skill.level == null ? 0 : skill.level / 100 }} viewport={{ once: true }} transition={{ duration: 1, delay: .2 + index * .08 }}/></span>{skill.level == null ? <span className="skill-value skill-value-empty">À renseigner</span> : <motion.span className="skill-value" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: .4 + index * .08 }}>{skill.level}%</motion.span>}</div></motion.div>)}</div>
-          <p className="skills-disclaimer"><span>*</span> Les niveaux d’auto-évaluation ne sont pas renseignés afin de ne pas afficher de maîtrise arbitraire.</p>
-        </section>
-
-        <section className="section work-section" id="realisations">
-          <div className="work-heading-row"><SectionHeading index="03" eyebrow="Le travail en mouvement" title={<>Des projets, des <em>possibilités.</em></>} text="Chaque réalisation raconte un besoin, un chemin de conception et des choix techniques."/><div className="work-stamp"><span>FAIT AVEC</span><strong>INTENTION</strong><span>ET CURIOSITÉ <Sparkles size={12}/></span></div></div>
-          <ProjectGallery projects={projects}/>
-        </section>
-
-        <section className="content-section" id="contenu">
-          <div className="content-inner"><div className="content-copy"><SectionHeading index="04" eyebrow="Création de contenu" title={<>Partager pour <em>transmettre.</em></>} text="En parallèle du code, je crée du contenu pour rendre l’informatique plus accessible."/><p>Développement, intelligence artificielle, cybersécurité, programmation et nouvelles technologies : je partage autour de sujets qui éveillent la curiosité et donnent envie de comprendre.</p><a className="button button-light" href={contact.facebook} target="_blank" rel="noreferrer">Retrouver Samson sur Facebook <ArrowUpRight size={16}/></a><span className="facebook-note"><Facebook size={14}/> Profil Facebook personnel de Samson Adjaho</span></div>
-            <div className="content-showcase"><div className="content-card-head"><span>LE CARNET DE CONTENU</span><span className="card-counter">{String(posts.length).padStart(2, '0')} / POSTS</span></div>{posts.length ? <div className="post-grid">{posts.map((post) => <a className="post-card" key={post.url} href={post.url} target="_blank" rel="noreferrer">{post.image && <img src={post.image} alt={post.imageAlt || ''} loading="lazy"/>}<span className="post-date">{post.date || 'Publication'}</span><h3>{post.text}</h3><ArrowUpRight size={17}/></a>)}</div> : <div className="posts-empty"><div className="post-symbol">t<span>.</span></div><div><span className="small-overline">LES PUBLICATIONS ARRIVENT ICI</span><p>Un espace prêt à accueillir les vrais contenus, sans inventer de posts ni de statistiques.</p></div><a className="circle-arrow" href={contact.facebook} target="_blank" rel="noreferrer" aria-label="Ouvrir le profil Facebook de Samson Adjaho"><ArrowUpRight size={18}/></a></div>}<div className="content-card-footer"><span>PROGRAMMATION · IA · CYBERSÉCURITÉ</span><span>BENIN <span className="benin-dot">●</span></span></div></div>
-          </div>
-        </section>
-
-        <section className="section services-section" id="services">
-          <div className="services-heading"><SectionHeading index="05" eyebrow="Ce que je peux apporter" title={<>De l’idée à <em>l’expérience.</em></>} text="Des services numériques pour faire avancer une présence, une idée ou un projet."/><p className="service-intro">Vous avez une idée en tête ? Parlons de vos besoins et voyons comment lui donner forme.</p></div>
-          <div className="services-list">{services.map(({ icon: Icon, number, title, text }) => <motion.article className="service-item" key={number} initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .3 }} transition={{ delay: Number(number) * .05 }}><span className="service-number">{number}</span><span className="service-icon"><Icon size={20}/></span><div className="service-copy"><h3>{title}</h3><p>{text}</p></div><a href="#contact" className="service-arrow" aria-label={`Discuter de : ${title}`}><MoveUpRight size={18}/></a></motion.article>)}</div>
-          <div className="services-bottom"><span>UNE IDÉE À EXPLORER ?</span><a href="#contact">Échangeons ensemble <ArrowRight size={15}/></a></div>
-        </section>
-
-        <section className="contact-section" id="contact">
-          <div className="contact-backdrop" aria-hidden="true"><span>CONTACT</span></div><div className="contact-inner">
-            <div className="contact-intro"><span className="eyebrow"><span className="eyebrow-mark">06</span> Faisons connaissance</span><h2>Une idée en tête ?<br/><em>Écrivons la suite.</em></h2><p>Parlez-moi de ce que vous aimeriez construire, améliorer ou simplement explorer. Je serai ravi d’en discuter.</p><div className="contact-socials"><span className="small-overline">RETROUVEZ-MOI</span><div>{socialLinks.filter((link) => link.href).map(({ key, label, icon: Icon, href }) => <a key={key} href={href} target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noreferrer' : undefined} aria-label={label} title={label}><Icon size={18}/></a>)}</div><p className="contact-social-note">{contact.email || contact.whatsapp || contact.github || contact.linkedin ? 'Les coordonnées affichées sont configurées.' : 'Les autres coordonnées seront ajoutées dès qu’elles seront disponibles.'}</p></div></div>
-            <form className="contact-form" onSubmit={handleForm}>
-              <div className="form-heading"><span>VOTRE MESSAGE</span><span className="form-asterisk">* Champs obligatoires</span></div>
-              <div className="form-grid"><label>Nom <span>*</span><input name="name" value={formValues.name} onChange={updateField} required autoComplete="name" placeholder="Votre nom"/></label><label>Adresse e-mail <span>*</span><input name="email" type="email" value={formValues.email} onChange={updateField} required autoComplete="email" placeholder="nom@exemple.com"/></label></div>
-              <label>Objet <span>*</span><input name="subject" value={formValues.subject} onChange={updateField} required placeholder="Le sujet de votre message"/></label>
-              <label>Message <span>*</span><textarea name="message" value={formValues.message} onChange={updateField} required rows="4" placeholder="Quelques mots sur votre idée ou votre projet…"/></label>
-              {formState.message && <div className={`form-feedback ${formState.status}`} role="status">{formState.status === 'success' ? <CheckCircle2 size={17}/> : <AlertCircle size={17}/>}<span>{formState.message}</span></div>}
-              <div className="form-bottom"><button type="submit" className="button button-light" disabled={formState.status === 'sending'}>{formState.status === 'sending' ? 'Envoi en cours…' : 'Envoyer le message'} <Send size={15}/></button><span><span className="privacy-dot"/> Vos informations restent confidentielles</span></div>
-            </form>
-          </div>
-        </section>
-      </main>
-      <footer className="site-footer"><a className="footer-brand" href="#accueil"><span className="brand-mark">T<span>.</span></span><span>TchatzDev</span></a><span>© {new Date().getFullYear()} Samson Adjaho. Conçu avec curiosité au Bénin.</span><a href="#accueil" className="back-top">RETOUR EN HAUT <ArrowUpRight size={14}/></a></footer>
-    </div>
-  </MotionConfig>;
+        </footer>
+      </div>
+    </MotionConfig>
+  );
 }
+
 export default App;
